@@ -41,9 +41,9 @@ This document tracks the development milestones of the Binarized Neural Network 
 * **MTJ device model:** each weight is stored in a P/AP differential pair on two bit lines; inputs drive the word lines with +/-V_read and each bit line sums the cell currents. The model predicts the same class as the integer model on all 10,000 test images (device values are placeholders until lab data is available).
 * **Noise Injector:** lognormal resistance variation and bit flips (per device or per weight), seeded and unit-tested.
 * **Noise sweeps (`sweep.py`):** runs the simulator over a grid of noise levels with 30 seeds per point and reports the mean accuracy, the 95% confidence interval, the drop from the noise-free accuracy and the largest noise level within a 1, 2 or 5 percentage-point drop, with plots.
+* **Full test-set sweep results:** the sweeps were run on the full 10,000-image test set with 30 seeds per point (bit flips per device). Noise-free accuracy is 94.30%. Resistance variation keeps the mean drop below 2 points up to sigma = 0.2 (1.74 points). The bit-error rate keeps the mean drop below 1 point up to p = 0.05 (0.9993 points, just below the limit), and the drop is 2.59 points at p = 0.1. Figures: `report_figures/fig3_accuracy_vs_resistance_variation.png` and `report_figures/fig4_accuracy_vs_bit_error_rate.png`; full tables in the README (Section 5, Results).
 
 ## Next Steps
 
-* Run the sweeps on the full 10,000-image test set and add the curves to the report.
 * Add read noise (drawn at every read) and replace the placeholder device values with lab data.
 * Add a resistance-summation array model (series MTJ columns, as in Jung et al., Nature 2022) and compare it with the current-summation model.

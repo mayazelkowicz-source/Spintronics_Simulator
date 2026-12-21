@@ -34,7 +34,16 @@ This document tracks the development milestones of the Binarized Neural Network 
 * **Verification:** Built a regression testing suite (`main.cpp`) that processes the 100 golden test vectors through the C++ simulator. The simulator achieved a 100% computational match with the golden reference model and successfully classified 96/100 images under ideal, noise-free conditions.
 * **Full Test-Set Verification:** Exported all 10,000 MNIST test images with `export_full_test.py`. The C++ simulator matched the golden reference on 10,000 of 10,000 images, with 94.30% accuracy in both Python and C++.
 
-## Next Steps (Milestone 3)
+## Milestone 3: Analog MTJ Model, Noise Injection & Sweeps
 
-* Integrate physical MTJ constraints, including thermal noise and switching inaccuracies (Bit-flips) into the simulation loop.
-* Benchmark inference accuracy degradation against varying levels of injected physical noise.
+**Status:** In progress
+
+* **MTJ device model:** each weight is stored in a P/AP differential pair on two bit lines; inputs drive the word lines with +/-V_read and each bit line sums the cell currents. The model predicts the same class as the integer model on all 10,000 test images (device values are placeholders until lab data is available).
+* **Noise Injector:** lognormal resistance variation and bit flips (per device or per weight), seeded and unit-tested.
+* **Noise sweeps (`sweep.py`):** runs the simulator over a grid of noise levels with 30 seeds per point and reports the mean accuracy, the 95% confidence interval, the drop from the noise-free accuracy and the largest noise level within a 1, 2 or 5 percentage-point drop, with plots.
+
+## Next Steps
+
+* Run the sweeps on the full 10,000-image test set and add the curves to the report.
+* Add read noise (drawn at every read) and replace the placeholder device values with lab data.
+* Add a resistance-summation array model (series MTJ columns, as in Jung et al., Nature 2022) and compare it with the current-summation model.

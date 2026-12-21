@@ -9,6 +9,7 @@ This repository contains a simulator for running a Binarized Neural Network (BNN
 
 - `main.py`: trains the BNN on MNIST with PyTorch and exports the weights and test vectors.
 - `export_full_test.py`: exports the full 10,000-image test set from the existing weights, without retraining, and checks the first 100 samples against the committed test vectors.
+- `sweep.py`: runs the simulator over a grid of noise levels and seeds, and writes accuracy-versus-noise tables and plots (Section 5).
 - `layer1_weights.csv`, `layer2_weights.csv`: binarized weights, values +1/-1.
 - `layer1_weights_bin.csv`, `layer2_weights_bin.csv`: the same weights in 0/1 encoding (1 = +1, 0 = -1).
 - `test_inputs_pm1.csv`, `test_expected_logits.csv`, `test_labels.csv`: reference test vectors for the first 100 MNIST test images.
@@ -105,6 +106,34 @@ The Noise Injector (`NoiseInjector.h/.cpp`) changes the stored conductance of in
 
 Positional arguments work as before and options can appear anywhere. Defaults: sigma 0, p 0, flip mode `cell`, seed 1. With sigma = 0 and p = 0 the conductances are unchanged and the output is the same as without options. When noise is on, the integer check still prints `[PASS]`, and the analog check is replaced by the noisy accuracy, the noise-free accuracy and the drop in percentage points.
 
+## 5. Noise sweeps (`sweep.py`)
+
+`sweep.py` turns single runs into accuracy-versus-noise curves. For every noise level it runs `bnn_sim` with many seeds (each seed is a different random chip), reads the analog MTJ accuracy, and reports the mean, the standard deviation and the 95% confidence interval (Student t). The resistance variation `sigma` and the bit-error rate `p` are swept one at a time, with the other held at zero. A noise level of 0 is deterministic, so it runs once.
+
+Run it from the repository root, after building the simulator. Requirements: Python 3.8 or newer. matplotlib is needed only for the plots (`pip install matplotlib`); without it the CSV files are still written.
+
+```bash
+# Quick check on the 100 committed reference images (about 10 seconds)
+python3 sweep.py --seeds 5
+
+# Full result on all 10,000 MNIST test images (after export_full_test.py)
+python3 sweep.py --test-dir full_test
+
+# One parameter, custom values, whole-weight flips
+python3 sweep.py --param p --values 0 0.001 0.01 0.1 --flip-mode weight
+```
+
+Defaults: both parameters, 30 seeds per point, all CPU cores. The grids cover the ranges in the Milestone 1 report (resistance variation 0-20%, bit-error rate 0-10%) and continue past them to show where accuracy breaks down: `sigma` 0 to 0.5, `p` 0 to 0.2. Options: `--param sigma|p|both`, `--test-dir`, `--values`, `--seeds`, `--first-seed`, `--flip-mode cell|weight`, `--jobs`, `--out`, `--no-plot`, `--binary`, `--layer1`, `--layer2`; see `python3 sweep.py --help`.
+
+Output, in `sweep_results/` (excluded from Git):
+
+- `<param>_raw.csv`: one row per run (value, seed, correct, total, accuracy).
+- `<param>_summary.csv`: one row per value (seeds, mean accuracy, std, 95% interval, drop from the noise-free accuracy in percentage points).
+- `<param>_thresholds.csv`: the largest value whose mean drop stays below 1, 2 and 5 percentage points, the robustness targets of the report (Section 4). The curve is read from low noise upward and stops at the first value that fails.
+- `<param>.png`: the curve with its 95% band and the 1, 2 and 5 point drop lines.
+
+With only 100 test images, one image is one percentage point, so small differences (including a noisy run that scores slightly above the noise-free one) are not meaningful. Use `--test-dir full_test` for reported results. The default grids are about 540 simulator runs; on all 10,000 images this took about 4 minutes on a 16-core machine, and takes proportionally longer with fewer cores.
+
 ## Testing
 
 There is no automated CI. Before pushing changes, build the simulator and run:
@@ -123,4 +152,6 @@ The unit tests (`simulator_core/tests/noise_tests.cpp`) check that zero noise ma
 - Done: C++ crossbar data structure and ideal inference, matching the reference outputs exactly on all 10,000 MNIST test images.
 - Done: noise-free MTJ device model (P/AP differential pairs, bit-line currents), matching the integer model's predicted class on all 10,000 test images.
 - Done: Noise Injector with lognormal resistance variation and bit flips (per-device or whole-weight), seeded and unit-tested.
-- Next: replace the placeholder device values with lab data, and sweep accuracy against noise over many seeds.
+- Done: noise sweeps over many seeds with 95% confidence intervals, robustness thresholds and plots (`sweep.py`).
+- Next: run the sweeps on the full 10,000-image test set; replace the placeholder device values with lab data; add read noise.
+- Next: a resistance-summation array model (series MTJ columns, as in Jung et al., Nature 2022), to compare with the current-summation model.

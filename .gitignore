@@ -8,3 +8,6 @@ simulator_core/build/
 __pycache__/
 data/
 full_test/
+
+# Sweep outputs
+sweep_results/

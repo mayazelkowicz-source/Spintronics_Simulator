@@ -134,6 +134,32 @@ Output, in `sweep_results/` (excluded from Git):
 
 With only 100 test images, one image is one percentage point, so small differences (including a noisy run that scores slightly above the noise-free one) are not meaningful. Use `--test-dir full_test` for reported results. The default grids are about 540 simulator runs; on all 10,000 images this took about 4 minutes on a 16-core machine, and takes proportionally longer with fewer cores.
 
+### Results
+
+Full test set (10,000 MNIST test images), default grids, 30 seeds per noise level, bit flips in `cell` mode; produced with `python3 sweep.py --test-dir full_test`. The device values in `MTJParams.h` are still placeholders, so these curves show the behaviour of the model, not of a measured chip.
+
+![Accuracy versus resistance variation](report_figures/fig3_accuracy_vs_resistance_variation.png)
+
+![Accuracy versus bit-error rate](report_figures/fig4_accuracy_vs_bit_error_rate.png)
+
+Resistance variation (`sigma`), noise-free accuracy 94.30%:
+
+| Mean drop below | Largest sigma | Mean accuracy at that sigma (95% CI) | Mean drop (pp) |
+|---|---|---|---|
+| 1 point | 0.15 | 93.37% (93.30-93.44) | 0.93 |
+| 2 points | 0.2 | 92.56% (92.43-92.69) | 1.74 |
+| 5 points | 0.25 | 91.26% (91.04-91.48) | 3.04 |
+
+Bit-error rate (`p`, cell flips), noise-free accuracy 94.30%:
+
+| Mean drop below | Largest p | Mean accuracy at that p (95% CI) | Mean drop (pp) |
+|---|---|---|---|
+| 1 point | 0.05 | 93.30% (93.21-93.39) | 1.00 |
+| 2 points | 0.05 | 93.30% (93.21-93.39) | 1.00 |
+| 5 points | 0.1 | 91.71% (91.45-91.97) | 2.59 |
+
+The thresholds are limited by the grid: the true limit lies between the listed value and the next grid point (for example, between sigma 0.25 and 0.3 for the 5-point limit). At p = 0.05 the mean drop is 0.9993 points, just below the 1-point limit. Within the ranges of the Milestone 1 report (resistance variation up to 20%, bit-error rate up to 10%), the mean drop stays below the 2-point target for resistance variation (1.74 points at sigma = 0.2) but not for the bit-error rate (2.59 points at p = 0.1).
+
 ## Testing
 
 There is no automated CI. Before pushing changes, build the simulator and run:
@@ -153,5 +179,6 @@ The unit tests (`simulator_core/tests/noise_tests.cpp`) check that zero noise ma
 - Done: noise-free MTJ device model (P/AP differential pairs, bit-line currents), matching the integer model's predicted class on all 10,000 test images.
 - Done: Noise Injector with lognormal resistance variation and bit flips (per-device or whole-weight), seeded and unit-tested.
 - Done: noise sweeps over many seeds with 95% confidence intervals, robustness thresholds and plots (`sweep.py`).
-- Next: run the sweeps on the full 10,000-image test set; replace the placeholder device values with lab data; add read noise.
+- Done: accuracy-versus-noise results on the full 10,000-image test set (Section 5, Results).
+- Next: replace the placeholder device values with lab data; add read noise.
 - Next: a resistance-summation array model (series MTJ columns, as in Jung et al., Nature 2022), to compare with the current-summation model.
